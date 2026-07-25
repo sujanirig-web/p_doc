@@ -1,0 +1,16 @@
+{
+  "name": "phone-testing-app",
+  "version": "2.0.0",
+  "description": "Professional Phone Testing Application",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^28.0.0"
+  },
+  "dependencies": {
+    "systeminformation": "^5.21.22",
+    "adbkit": "^2.11.1"
+  }
+}

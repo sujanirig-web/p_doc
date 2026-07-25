@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Phone Testing Tool</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { display: flex; height: 100vh; font-family: 'Segoe UI', Arial; background: #1a1a2e; }
+    .sidebar { width: 260px; background: #16213e; padding: 20px; overflow-y: auto; }
+    .sidebar h1 { color: #e0e0e0; font-size: 22px; margin-bottom: 20px; }
+    .status { background: #0f3460; padding: 15px; border-radius: 8px; margin-bottom: 15px; color: #e0e0e0; }
+    .status .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 10px; vertical-align: middle; }
+    .status .dot.on { background: #00ff88; box-shadow: 0 0 15px #00ff88; }
+    .status .dot.off { background: #ff4444; }
+    .status .device-id { font-size: 12px; color: #8b949e; display: block; margin-top: 5px; }
+    .sidebar button { 
+      display: block; width: 100%; padding: 12px 16px; margin: 6px 0; 
+      border: none; border-radius: 6px; color: white; 
+      font-weight: 600; cursor: pointer; transition: 0.3s; text-align: left;
+    }
+    .sidebar button:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    .sidebar button .icon { margin-right: 8px; }
+    .sidebar button:disabled { opacity: 0.5; cursor: not-allowed; }
+    
+    #connectBtn { background: #4CAF50; }
+    #cpuBtn { background: #2196F3; }
+    #ramBtn { background: #00BCD4; }
+    #batteryBtn { background: #FF9800; }
+    #perfBtn { background: #9C27B0; }
+    #screenshotBtn { background: #3F51B5; }
+    #logcatBtn { background: #607D8B; }
+    
+    #cpuStressBtn { background: #e74c3c; }
+    #memStressBtn { background: #9b59b6; }
+    #combinedStressBtn { background: #e67e22; }
+    #stopStressBtn { background: #c0392b; }
+    
+    #restartBtn { background: #f44336; }
+    #recoveryBtn { background: #E91E63; }
+    #bootloaderBtn { background: #FF5722; }
+    #clearBtn { background: #455a64; }
+    
+    .divider { border-top: 1px solid #2a3a5a; margin: 10px 0; }
+    
+    .console { flex: 1; background: #0d1117; padding: 20px; overflow-y: auto; font-family: 'Consolas', monospace; }
+    .console div { margin: 2px 0; font-size: 13px; line-height: 1.6; }
+    .success { color: #3fb950 !important; }
+    .warning { color: #d29922 !important; }
+    .error { color: #f85149 !important; }
+    .info { color: #58a6ff !important; }
+    .header { color: #ffa657 !important; font-weight: bold; }
+    
+    .stress-bar {
+      background: #1a1a2e;
+      border-radius: 4px;
+      padding: 2px;
+      margin: 2px 0;
+    }
+    .stress-bar .bar-fill {
+      height: 4px;
+      background: linear-gradient(90deg, #00ff41, #ffa500, #ff4444);
+      border-radius: 2px;
+      transition: width 0.5s;
+    }
+    .stress-critical { color: #ff4444 !important; font-weight: bold; animation: blink 1s infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* Custom Dialog Styles */
+    .dialog-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+    .dialog-overlay.active {
+      display: flex;
+    }
+    .dialog-box {
+      background: #1a1a2e;
+      padding: 30px;
+      border-radius: 12px;
+      max-width: 420px;
+      width: 90%;
+      border: 1px solid #30363d;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+    }
+    .dialog-box h3 {
+      color: #e0e0e0;
+      margin-bottom: 10px;
+      font-size: 20px;
+    }
+    .dialog-box p {
+      color: #8b949e;
+      margin-bottom: 15px;
+      font-size: 14px;
+    }
+    .dialog-box input {
+      width: 100%;
+      padding: 12px;
+      background: #0d1117;
+      color: #e0e0e0;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      font-size: 16px;
+      margin-bottom: 15px;
+      outline: none;
+    }
+    .dialog-box input:focus {
+      border-color: #4CAF50;
+    }
+    .dialog-box .dialog-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+    .dialog-box .dialog-buttons button {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.3s;
+    }
+    .dialog-box .dialog-buttons button:hover {
+      transform: translateY(-2px);
+    }
+    .dialog-cancel {
+      background: #455a64;
+      color: white;
+    }
+    .dialog-cancel:hover {
+      background: #37474f;
+    }
+    .dialog-confirm {
+      background: #4CAF50;
+      color: white;
+    }
+    .dialog-confirm:hover {
+      background: #388E3C;
+    }
+
+    /* Scrollbar Styles */
+    .console::-webkit-scrollbar {
+      width: 8px;
+    }
+    .console::-webkit-scrollbar-track {
+      background: #0d1117;
+    }
+    .console::-webkit-scrollbar-thumb {
+      background: #30363d;
+      border-radius: 4px;
+    }
+    .console::-webkit-scrollbar-thumb:hover {
+      background: #484f58;
+    }
+    .sidebar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .sidebar::-webkit-scrollbar-track {
+      background: #16213e;
+    }
+    .sidebar::-webkit-scrollbar-thumb {
+      background: #2a3a5a;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Main App -->
+  <div class="sidebar">
+    <h1>📱 Phone Test</h1>
+    <div class="status" id="statusBar">
+      <span class="dot off" id="statusDot"></span>
+      <span id="statusText">Not Connected</span>
+      <span class="device-id" id="deviceId"></span>
+    </div>
+    
+    <button id="connectBtn"><span class="icon">🔌</span> Connect Device</button>
+    <div class="divider"></div>
+    <button id="cpuBtn"><span class="icon">⚡</span> CPU Test</button>
+    <button id="ramBtn"><span class="icon">💾</span> RAM Test</button>
+    <button id="batteryBtn"><span class="icon">🔋</span> Battery Test</button>
+    <button id="perfBtn"><span class="icon">🏃</span> Performance Test</button>
+    
+    <div class="divider"></div>
+    <button id="cpuStressBtn"><span class="icon">🔥</span> CPU Stress</button>
+    <button id="memStressBtn"><span class="icon">💾</span> Memory Stress</button>
+    <button id="combinedStressBtn"><span class="icon">💥</span> Combined Stress</button>
+    <button id="stopStressBtn" disabled><span class="icon">⏹️</span> Stop Stress</button>
+    
+    <div class="divider"></div>
+    <button id="screenshotBtn"><span class="icon">📸</span> Screenshot</button>
+    <button id="logcatBtn"><span class="icon">📋</span> Logcat</button>
+    
+    <div class="divider"></div>
+    <button id="restartBtn"><span class="icon">🔄</span> Restart</button>
+    <button id="recoveryBtn"><span class="icon">🔧</span> Recovery</button>
+    <button id="bootloaderBtn"><span class="icon">⚙️</span> Bootloader</button>
+    
+    <div class="divider"></div>
+    <button id="clearBtn"><span class="icon">🧹</span> Clear Console</button>
+  </div>
+  
+  <div class="console" id="console"></div>
+
+  <!-- Custom Dialog Modal -->
+  <div class="dialog-overlay" id="dialogModal">
+    <div class="dialog-box">
+      <h3 id="dialogTitle">Enter Duration</h3>
+      <p id="dialogMessage">Enter test duration in seconds:</p>
+      <input type="number" id="dialogInput" value="30" min="1" max="300" step="1">
+      <div class="dialog-buttons">
+        <button class="dialog-cancel" id="dialogCancel">Cancel</button>
+        <button class="dialog-confirm" id="dialogConfirm">Start</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
